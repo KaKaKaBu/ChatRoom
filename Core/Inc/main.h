@@ -59,17 +59,17 @@ void Error_Handler(void);
 /* Private defines -----------------------------------------------------------*/
 #define SR501_Pin GPIO_PIN_0
 #define SR501_GPIO_Port GPIOA
-#define LD24C02_Pin GPIO_PIN_1
-#define LD24C02_GPIO_Port GPIOA
+#define LD2410C_Pin GPIO_PIN_1
+#define LD2410C_GPIO_Port GPIOA
 #define LED_GREEN_Pin GPIO_PIN_6
 #define LED_GREEN_GPIO_Port GPIOA
 #define LED_RED_Pin GPIO_PIN_7
 #define LED_RED_GPIO_Port GPIOA
-#define SG90_Pin GPIO_PIN_12
-#define SG90_GPIO_Port GPIOA
+#define USER_BTN_Pin GPIO_PIN_12
+#define USER_BTN_GPIO_Port GPIOA
 
 /* USER CODE BEGIN Private defines */
-
+/* 舵机：TIM2_CH4 -> PA3（无重映射）；蜂鸣器：TIM3_CH3 -> PB0（无重映射，无源 + 限流电阻） */
 /* USER CODE END Private defines */
 
 #ifdef __cplusplus

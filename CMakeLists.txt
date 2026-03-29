@@ -44,7 +44,7 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
-    # Add user sources here
+    Core/Src/usart_proto.c
 )
 
 # Add include paths
@@ -63,6 +63,15 @@ list(REMOVE_ITEM CMAKE_C_IMPLICIT_LINK_LIBRARIES ob)
 # Add linked libraries
 target_link_libraries(${CMAKE_PROJECT_NAME}
     stm32cubemx
+    m
 
     # Add user defined libraries
 )
+
+add_subdirectory(Drivers/SSD1306)
+add_subdirectory(Drivers/AM2302)
+add_subdirectory(Drivers/Photoresistor)
+add_subdirectory(Drivers/SR501)
+add_subdirectory(Drivers/LD2410C)
+add_subdirectory(Drivers/SG90)
+add_subdirectory(Drivers/Buzzer)

@@ -19,9 +19,11 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "usart.h"
+#include "usart_proto.h"
 
 /* USER CODE BEGIN 0 */
-
+static usart_fifo_t u1_fifo = {0};
+uint8_t u1_dma_buffer[RX_BUFFER_SIZE];
 /* USER CODE END 0 */
 
 UART_HandleTypeDef huart1;
@@ -52,7 +54,7 @@ void MX_USART1_UART_Init(void)
     Error_Handler();
   }
   /* USER CODE BEGIN USART1_Init 2 */
-
+  USART1_RxIdle_Start();
   /* USER CODE END USART1_Init 2 */
 
 }
@@ -139,5 +141,57 @@ void HAL_UART_MspDeInit(UART_HandleTypeDef* uartHandle)
 }
 
 /* USER CODE BEGIN 1 */
+void usart_write_async(UART_HandleTypeDef *huart,usart_fifo_t *fifo,const uint8_t *data,uint16_t len)
+{
+  for (int i=0;i<len;i++)
+  {
+    uint16_t next_head=(fifo->head+1)%TX_BUFFER_SIZE;
+    if (next_head!=fifo->tail)
+    {
+      fifo->buffer[fifo->head]=data[i];
+      fifo->head=next_head;
+    }
+  }
+  __HAL_UART_ENABLE_IT(huart,UART_IT_TXE);
+}
+int _write(int file,char *ptr,int len)
+{
+  usart_write_async(&huart1,&u1_fifo,(uint8_t*)ptr,len);
+  return len;
+}
 
+
+uint8_t* USART_Get_Buf(uint8_t huart)
+{
+  if (huart==1) return u1_dma_buffer;
+
+  return NULL;
+
+}
+
+usart_fifo_t* USART_Get_RingBuffer(uint8_t huart)
+{
+  if (huart==1) return &u1_fifo;
+  return NULL;
+}
+
+void USART_SendBytes(const uint8_t *data, uint16_t len)
+{
+  usart_write_async(&huart1, &u1_fifo, data, len);
+}
+
+void USART1_RxIdle_Start(void)
+{
+  (void)HAL_UART_Receive_DMA(&huart1, u1_dma_buffer, RX_BUFFER_SIZE);
+  __HAL_UART_ENABLE_IT(&huart1, UART_IT_IDLE);
+}
+
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+  if (huart->Instance != USART1) {
+    return;
+  }
+  usart_proto_feed(u1_dma_buffer, RX_BUFFER_SIZE);
+  (void)HAL_UART_Receive_DMA(&huart1, u1_dma_buffer, RX_BUFFER_SIZE);
+}
 /* USER CODE END 1 */

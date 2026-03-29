@@ -20,6 +20,9 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include "stm32f1xx_it.h"
+
+#include "usart.h"
+#include "usart_proto.h"
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 /* USER CODE END Includes */
@@ -265,11 +268,46 @@ void USART1_IRQHandler(void)
 {
   /* USER CODE BEGIN USART1_IRQn 0 */
 
+  usart_fifo_t* u1 = USART_Get_RingBuffer(1);
+  if (__HAL_UART_GET_FLAG(&huart1, UART_FLAG_TXE) != RESET)
+  {
+    if (u1->head != u1->tail)
+    {
+      huart1.Instance->DR = u1->buffer[u1->tail];
+      u1->tail = (u1->tail + 1) % TX_BUFFER_SIZE;
+    }
+    else
+    {
+      __HAL_UART_DISABLE_IT(&huart1, UART_IT_TXE);
+    }
+  }
+  if (__HAL_UART_GET_FLAG(&huart1, UART_FLAG_IDLE) != RESET)
+  {
+    __HAL_UART_CLEAR_IDLEFLAG(&huart1);
+    if (huart1.RxState == HAL_UART_STATE_BUSY_RX)
+    {
+      uint16_t rx_len = (uint16_t)(RX_BUFFER_SIZE - __HAL_DMA_GET_COUNTER(&hdma_usart1_rx));
+      if (rx_len > 0U)
+      {
+        usart_proto_feed(USART_Get_Buf(1), rx_len);
+      }
+      (void)HAL_UART_DMAStop(&huart1);
+      (void)HAL_UART_Receive_DMA(&huart1, USART_Get_Buf(1), RX_BUFFER_SIZE);
+    }
+  }
   /* USER CODE END USART1_IRQn 0 */
   HAL_UART_IRQHandler(&huart1);
   /* USER CODE BEGIN USART1_IRQn 1 */
 
   /* USER CODE END USART1_IRQn 1 */
+}
+
+/**
+  * @brief This function handles EXTI line[15:10] interrupts.
+  */
+void EXTI15_10_IRQHandler(void)
+{
+  HAL_GPIO_EXTI_IRQHandler(USER_BTN_Pin);
 }
 
 /* USER CODE BEGIN 1 */
