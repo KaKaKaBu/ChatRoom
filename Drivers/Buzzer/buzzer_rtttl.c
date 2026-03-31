@@ -9,6 +9,11 @@ static TIM_HandleTypeDef *s_htim;
 static char s_rtttl_stream[RTTTL_STREAM_MAX];
 static uint16_t s_rtttl_stream_len;
 
+/**
+ * @brief 计算定时器计数频率（Hz）。
+ * @param htim 定时器句柄指针。
+ * @return 定时器计数频率，单位 Hz。
+ */
 static uint32_t tim_counter_hz(const TIM_HandleTypeDef *htim)
 {
   uint32_t timclk_hz;
@@ -28,6 +33,11 @@ static uint32_t tim_counter_hz(const TIM_HandleTypeDef *htim)
   return timclk_hz / psc;
 }
 
+/**
+ * @brief 修正 TIM3 蜂鸣器 PWM 的硬件映射与寄存器配置。
+ * @param htim 定时器句柄指针。
+ * @return 无。
+ */
 static void buzzer_tim3_hw_fix(TIM_HandleTypeDef *htim)
 {
   if (htim->Instance != TIM3) {
@@ -38,6 +48,11 @@ static void buzzer_tim3_hw_fix(TIM_HandleTypeDef *htim)
   htim->Instance->CCMR2 &= (uint32_t)~TIM_CCMR2_OC3PE;
 }
 
+/**
+ * @brief 初始化蜂鸣器驱动并启动 PWM 输出。
+ * @param htim 定时器句柄指针。
+ * @return 无。
+ */
 void Buzzer_Init(TIM_HandleTypeDef *htim)
 {
   s_htim = htim;
@@ -50,6 +65,11 @@ void Buzzer_Init(TIM_HandleTypeDef *htim)
   }
 }
 
+/**
+ * @brief 关闭蜂鸣器输出。
+ * @param 无。
+ * @return 无。
+ */
 void Buzzer_Mute(void)
 {
   if (s_htim != NULL) {
@@ -57,6 +77,11 @@ void Buzzer_Mute(void)
   }
 }
 
+/**
+ * @brief 设置蜂鸣器发声频率。
+ * @param hz 目标频率（Hz），传 0 表示静音。
+ * @return 无。
+ */
 void Buzzer_SetToneHz(uint16_t hz)
 {
   if (s_htim == NULL) {
@@ -105,6 +130,11 @@ void Buzzer_SetToneHz(uint16_t hz)
   s_htim->Instance->EGR = TIM_EGR_UG;
 }
 
+/**
+ * @brief 将音名字符映射为基础半音序号。
+ * @param c 音名字符（a~g、h 或 p）。
+ * @return 半音序号；休止符返回 -1，非法字符返回 -2。
+ */
 static int note_base_semitone(char c)
 {
   switch (c) {
@@ -140,6 +170,11 @@ static int note_base_semitone(char c)
   }
 }
 
+/**
+ * @brief 将 MIDI 音高号换算为频率。
+ * @param midi MIDI 音高号。
+ * @return 频率值（Hz）。
+ */
 static uint16_t midi_to_hz(uint8_t midi)
 {
   float f = 440.0f * powf(2.0f, ((float)midi - 69.0f) / 12.0f);
@@ -152,6 +187,11 @@ static uint16_t midi_to_hz(uint8_t midi)
   return (uint16_t)(f + 0.5f);
 }
 
+/**
+ * @brief 跳过字符串中的空白字符。
+ * @param p 输入字符串指针。
+ * @return 跳过空白后的指针位置。
+ */
 static const char *skip_ws(const char *p)
 {
   while (*p != '\0' && isspace((unsigned char)*p)) {
@@ -160,6 +200,12 @@ static const char *skip_ws(const char *p)
   return p;
 }
 
+/**
+ * @brief 从字符串当前位置解析无符号整数。
+ * @param p 输入字符串指针。
+ * @param out 输出解析结果指针。
+ * @return 解析结束后的位置指针。
+ */
 static const char *parse_uint(const char *p, unsigned *out)
 {
   *out = 0U;
@@ -170,6 +216,11 @@ static const char *parse_uint(const char *p, unsigned *out)
   return p;
 }
 
+/**
+ * @brief 解析并阻塞播放 RTTTL 乐谱字符串。
+ * @param rtttl RTTTL 字符串。
+ * @return 无。
+ */
 void Buzzer_PlayRtttl(const char *rtttl)
 {
   if (s_htim == NULL || rtttl == NULL) {
@@ -282,6 +333,12 @@ void Buzzer_PlayRtttl(const char *rtttl)
   Buzzer_Mute();
 }
 
+/**
+ * @brief 追加 RTTTL 文本片段到内部缓冲。
+ * @param data 文本数据指针。
+ * @param len 文本长度。
+ * @return 无。
+ */
 void Buzzer_RtttlAppend(const uint8_t *data, uint16_t len)
 {
   if (data == NULL || len == 0u) {
@@ -296,12 +353,22 @@ void Buzzer_RtttlAppend(const uint8_t *data, uint16_t len)
   s_rtttl_stream[s_rtttl_stream_len] = '\0';
 }
 
+/**
+ * @brief 清空 RTTTL 内部缓冲区。
+ * @param 无。
+ * @return 无。
+ */
 void Buzzer_RtttlClear(void)
 {
   s_rtttl_stream_len = 0u;
   s_rtttl_stream[0] = '\0';
 }
 
+/**
+ * @brief 获取 RTTTL 内部缓冲区首地址。
+ * @param 无。
+ * @return RTTTL 缓冲区字符串指针。
+ */
 const char *Buzzer_RtttlGetBuffer(void)
 {
   return s_rtttl_stream;

@@ -79,6 +79,11 @@ void delay_us(uint16_t us);
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 
+/**
+ * @brief 微秒级阻塞延时（基于 TIM4 计数器）。
+ * @param us 延时时长，单位为微秒。
+ * @return 无。
+ */
 void delay_us(uint16_t us)
 {
   __HAL_TIM_SET_COUNTER(&htim4, 0);
@@ -88,6 +93,11 @@ void delay_us(uint16_t us)
   HAL_TIM_Base_Stop(&htim4);
 }
 
+/**
+ * @brief GPIO 外部中断回调，处理用户按键翻转与蜂鸣提示请求。
+ * @param GPIO_Pin 触发中断的 GPIO 引脚号。
+ * @return 无。
+ */
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 {
   static uint32_t last_pa12_ms;
@@ -107,8 +117,9 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 /* USER CODE END 0 */
 
 /**
-  * @brief  The application entry point.
-  * @retval int
+  * @brief 应用程序入口，完成外设初始化并执行主循环业务逻辑。
+  * @param 无。
+  * @return 程序返回码（嵌入式场景通常不返回）。
   */
 int main(void)
 {
@@ -227,9 +238,15 @@ int main(void)
     OLED_Printf(0, 48, 16, "光照: %d%%", (int)(lux_pct + 0.5f));
     SSD1306_Update(&hi2c1);
 
-    usart_proto_tick_telemetry(dht.temperature_x10, dht.humidity_x10, presence, servo_angle, temp_hot,
-                               s_btn_toggle, g_proto_servo_manual, g_proto_temp_threshold_x10,
-                               g_proto_ldr_threshold_pct, 500u);
+    {
+      uint8_t ldr_pct_u8 = (uint8_t)(lux_pct + 0.5f);
+      if (ldr_pct_u8 > 100u) {
+        ldr_pct_u8 = 100u;
+      }
+      usart_proto_tick_telemetry(dht.temperature_x10, dht.humidity_x10, presence, servo_angle, temp_hot,
+                                 s_btn_toggle, g_proto_servo_manual, g_proto_temp_threshold_x10,
+                                 g_proto_ldr_threshold_pct, ldr_pct_u8, 500u);
+    }
 
     if (usart_proto_consume_rtttl_play() != 0U) {
       Buzzer_PlayRtttl(Buzzer_RtttlGetBuffer());
@@ -241,8 +258,9 @@ int main(void)
 }
 
 /**
-  * @brief System Clock Configuration
-  * @retval None
+  * @brief 配置系统时钟与 ADC 外设时钟。
+  * @param 无。
+  * @return 无。
   */
 void SystemClock_Config(void)
 {
@@ -291,8 +309,9 @@ void SystemClock_Config(void)
 /* USER CODE END 4 */
 
 /**
-  * @brief  This function is executed in case of error occurrence.
-  * @retval None
+  * @brief 错误处理函数，发生错误后关闭中断并停机。
+  * @param 无。
+  * @return 无。
   */
 void Error_Handler(void)
 {
@@ -306,11 +325,10 @@ void Error_Handler(void)
 }
 #ifdef USE_FULL_ASSERT
 /**
-  * @brief  Reports the name of the source file and the source line number
-  *         where the assert_param error has occurred.
-  * @param  file: pointer to the source file name
-  * @param  line: assert_param error line source number
-  * @retval None
+  * @brief 断言失败回调，报告参数断言错误位置。
+  * @param file 触发断言的源文件名指针。
+  * @param line 触发断言的源文件行号。
+  * @return 无。
   */
 void assert_failed(uint8_t *file, uint32_t line)
 {

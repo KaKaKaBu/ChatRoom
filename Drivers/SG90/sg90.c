@@ -8,6 +8,12 @@ static uint32_t s_channel;
 /**
  * 关闭 CCR 预装载，使 SetCompare 立即生效；舵机用 TIM2 时强制无重映射（CH4→PA3）。
  */
+/**
+ * @brief 修正舵机 PWM 相关定时器硬件配置（关闭预装载并设置重映射）。
+ * @param htim 定时器句柄指针。
+ * @param channel PWM 通道。
+ * @return 无。
+ */
 static void sg90_tim_hw_fix(TIM_HandleTypeDef *htim, uint32_t channel)
 {
   __HAL_RCC_AFIO_CLK_ENABLE();
@@ -27,6 +33,11 @@ static void sg90_tim_hw_fix(TIM_HandleTypeDef *htim, uint32_t channel)
 }
 
 /** TIM 计数器频率 Hz = TIMxCLK / (PSC+1)，在 SetCompare 里换算微秒→CCR */
+/**
+ * @brief 计算定时器计数频率（Hz）。
+ * @param htim 定时器句柄指针。
+ * @return 定时器计数频率，单位 Hz。
+ */
 static uint32_t tim_counter_hz(const TIM_HandleTypeDef *htim)
 {
   uint32_t timclk_hz;
@@ -46,6 +57,12 @@ static uint32_t tim_counter_hz(const TIM_HandleTypeDef *htim)
   return timclk_hz / psc;
 }
 
+/**
+ * @brief 将脉宽微秒值换算为 CCR 比较值。
+ * @param htim 定时器句柄指针。
+ * @param pulse_us 脉宽，单位微秒。
+ * @return 对应的 CCR 值。
+ */
 static uint16_t pulse_us_to_ccr(const TIM_HandleTypeDef *htim, uint16_t pulse_us)
 {
   uint64_t hz = (uint64_t)tim_counter_hz(htim);
@@ -57,6 +74,11 @@ static uint16_t pulse_us_to_ccr(const TIM_HandleTypeDef *htim, uint16_t pulse_us
   return (uint16_t)ccr;
 }
 
+/**
+ * @brief 将舵机角度映射为目标脉宽（us）。
+ * @param angle_deg 舵机角度（0~180）。
+ * @return 角度对应脉宽，单位微秒。
+ */
 static uint16_t sg90_pulse_us_from_angle(uint8_t angle_deg)
 {
   if (angle_deg > 180U) {
@@ -66,6 +88,12 @@ static uint16_t sg90_pulse_us_from_angle(uint8_t angle_deg)
   return (uint16_t)((uint32_t)SG90_PULSE_MIN_US + (span * (uint32_t)angle_deg) / 180U);
 }
 
+/**
+ * @brief 初始化 SG90 驱动并绑定 PWM 定时器通道。
+ * @param htim 定时器句柄指针。
+ * @param channel PWM 通道。
+ * @return 无。
+ */
 void SG90_Init(TIM_HandleTypeDef *htim, uint32_t channel)
 {
   s_htim = htim;
@@ -73,6 +101,11 @@ void SG90_Init(TIM_HandleTypeDef *htim, uint32_t channel)
   sg90_tim_hw_fix(htim, channel);
 }
 
+/**
+ * @brief 启动 SG90 PWM 输出。
+ * @param 无。
+ * @return 无。
+ */
 void SG90_Start(void)
 {
   if (s_htim != NULL) {
@@ -92,6 +125,11 @@ void SG90_Start(void)
   }
 }
 
+/**
+ * @brief 设置 SG90 目标角度。
+ * @param angle_deg 目标角度（0~180）。
+ * @return 无。
+ */
 void SG90_SetAngleDeg(uint8_t angle_deg)
 {
   if (s_htim == NULL) {

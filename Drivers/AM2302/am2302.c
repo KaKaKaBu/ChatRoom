@@ -18,6 +18,11 @@ extern void delay_us(uint16_t us);
 #define AM2302_BIT_THRESHOLD_TICKS 50u
 #endif
 
+/**
+ * @brief 配置 AM2302 数据引脚工作模式。
+ * @param mode GPIO 模式（如推挽输出/输入）。
+ * @return 无。
+ */
 static void AM2302_Pin_Mode(uint32_t mode)
 {
   GPIO_InitTypeDef gpio_init = {
@@ -29,6 +34,11 @@ static void AM2302_Pin_Mode(uint32_t mode)
   HAL_GPIO_Init(GPIOA, &gpio_init);
 }
 
+/**
+ * @brief 读取 AM2302 温湿度数据（温湿度均为 x10 定点值）。
+ * @param data 输出结构体指针，成功时写入温湿度数据。
+ * @return 0 表示成功，1 表示读取失败或校验失败。
+ */
 uint8_t AM2302_Read(AM2302_Data_t *data)
 {
   uint8_t bytes[5];

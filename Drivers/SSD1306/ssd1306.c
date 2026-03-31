@@ -55,6 +55,12 @@ static void OLED_ShowGeneric(uint8_t x, uint8_t y, uint8_t width, uint8_t height
     }
 }
 
+/**
+ * @brief 从 UTF-8 字符串读取一个 Unicode 码点。
+ * @param s UTF-8 字符串当前位置指针。
+ * @param count 输出：本字符占用字节数。
+ * @return 解析得到的 Unicode 码点。
+ */
 static uint32_t Get_Unicode_From_UTF8(const char *s,uint8_t *count)
 {
     uint8_t *p=(uint8_t*)s;
@@ -71,6 +77,11 @@ static uint32_t Get_Unicode_From_UTF8(const char *s,uint8_t *count)
 }
 
 
+/**
+ * @brief 将中文 Unicode 映射到内置字库索引。
+ * @param unicode Unicode 码点。
+ * @return 字库索引；不存在时返回 -1。
+ */
 static int Chinese_UnicodeToIndex(uint32_t unicode)
 {
     switch (unicode) {
@@ -91,6 +102,14 @@ static int Chinese_UnicodeToIndex(uint32_t unicode)
     }
 }
 
+/**
+ * @brief 显示单个字符（支持 ASCII 与部分中文）。
+ * @param x 字符左上角 x 坐标。
+ * @param y 字符左上角 y 坐标。
+ * @param unicode 待显示字符的 Unicode 码点。
+ * @param size 字号（12/16）。
+ * @return 无。
+ */
 void OLED_ShowChar(uint8_t x, uint8_t y, uint32_t unicode, uint8_t size)
 {
     if (size == 16U) {
@@ -111,6 +130,11 @@ void OLED_ShowChar(uint8_t x, uint8_t y, uint32_t unicode, uint8_t size)
     }
 }
 
+/**
+ * @brief 初始化 SSD1306 并清屏刷新。
+ * @param hi2c I2C 句柄指针。
+ * @return 无。
+ */
 void SSD1306_Init(I2C_HandleTypeDef* hi2c)
 {
     uint8_t len=sizeof(init_cmds);
@@ -125,6 +149,11 @@ void SSD1306_Init(I2C_HandleTypeDef* hi2c)
     SSD1306_Update(hi2c);
 }
 
+/**
+ * @brief 通过 I2C DMA 将显存刷新到 OLED。
+ * @param hi2c I2C 句柄指针。
+ * @return 无。
+ */
 void SSD1306_Update(I2C_HandleTypeDef* hi2c)
 {
     if (oled.lock) return;
@@ -143,6 +172,11 @@ void SSD1306_Update(I2C_HandleTypeDef* hi2c)
 }
 
 
+/**
+ * @brief I2C 内存发送完成回调，用于释放 OLED 发送锁。
+ * @param hi2c 触发回调的 I2C 句柄指针。
+ * @return 无。
+ */
 void HAL_I2C_MemTxCpltCallback(I2C_HandleTypeDef *hi2c)
 {
     if (hi2c->Instance==I2C1)
@@ -152,6 +186,13 @@ void HAL_I2C_MemTxCpltCallback(I2C_HandleTypeDef *hi2c)
 
 }
 
+/**
+ * @brief 在显存中绘制单像素点。
+ * @param x 像素 x 坐标。
+ * @param y 像素 y 坐标。
+ * @param color 像素颜色（0 灭，非 0 亮）。
+ * @return 无。
+ */
 void SSD1306_DrawPixel(uint8_t x, uint8_t y, uint8_t color)
 {
     if (x>=SSD1306_WIDTH||y>=SSD1306_HEIGHT) return;
@@ -170,6 +211,11 @@ void SSD1306_DrawPixel(uint8_t x, uint8_t y, uint8_t color)
     }
 }
 
+/**
+ * @brief 清空当前写缓冲显存。
+ * @param 无。
+ * @return 无。
+ */
 void SSD1306_Clear(void)
 {
     memset(oled.v_mem[oled.write_idx],0,SSD1306_BUFFER_SIZE);
@@ -180,6 +226,14 @@ void SSD1306_Clear(void)
 
 
 
+/**
+ * @brief 格式化输出字符串到 OLED（支持换行与 UTF-8 基本解析）。
+ * @param x 起始 x 坐标。
+ * @param y 起始 y 坐标。
+ * @param size 字号（12/16）。
+ * @param fmt 格式化字符串。
+ * @return 无。
+ */
 void OLED_Printf(uint8_t x, uint8_t y, uint8_t size, const char* fmt, ...)
 {
     char buffer[128];

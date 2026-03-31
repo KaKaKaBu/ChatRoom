@@ -22,7 +22,7 @@
  *   0x12 RTTTL_PLAY           DATA: 空，主循环中阻塞播放缓冲区内 RTTTL
  *
  * 设备→主机 CMD：
- *   0x80 TELEMETRY  DATA: 见 usart_proto_telemetry_pack 布局（11 字节）
+ *   0x80 TELEMETRY  DATA: 见 usart_proto_telemetry_pack 布局（12 字节）
  */
 #ifndef USART_PROTO_H
 #define USART_PROTO_H
@@ -50,7 +50,8 @@ void usart_proto_feed(const uint8_t *data, uint16_t len);
 void usart_proto_send_ack(uint8_t for_cmd, uint8_t err);
 void usart_proto_send_telemetry(int16_t temp_x10, uint16_t hum_x10, uint8_t presence,
                                 uint8_t servo_angle, uint8_t temp_hot, uint8_t btn_toggle,
-                                uint8_t servo_manual, int16_t thresh_temp_x10, uint8_t ldr_thresh_pct);
+                                uint8_t servo_manual, int16_t thresh_temp_x10, uint8_t ldr_thresh_pct,
+                                uint8_t ldr_pct);
 
 /** 主循环中调用：若收到 RTTTL_PLAY，则返回 1（由应用调用 Buzzer_PlayRtttl） */
 uint8_t usart_proto_consume_rtttl_play(void);
@@ -59,6 +60,7 @@ uint8_t usart_proto_consume_rtttl_play(void);
 void usart_proto_tick_telemetry(int16_t temp_x10, uint16_t hum_x10, uint8_t presence,
                                 uint8_t servo_angle, uint8_t temp_hot, uint8_t btn_toggle,
                                 uint8_t servo_manual, int16_t thresh_temp_x10, uint8_t ldr_thresh_pct,
+                                uint8_t ldr_pct,
                                 uint32_t period_ms);
 
 extern volatile int16_t g_proto_temp_threshold_x10;
